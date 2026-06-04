@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>生活时间记录</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --panel: #ffffff;
+      --text: #24302f;
+      --muted: #6d7875;
+      --line: #dfe5df;
+      --green: #2f8a62;
+      --green-dark: #23684b;
+      --blue: #2d6fb7;
+      --orange: #be6a2b;
+      --red: #b94747;
+      --shadow: 0 18px 40px rgba(36, 48, 47, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.15;
+    }
+
+    .sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .today {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fbfcfa;
+      color: var(--text);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(47, 138, 98, 0.12);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 13px;
+      color: #fff;
+      background: var(--green);
+      cursor: pointer;
+      min-height: 42px;
+    }
+
+    button:hover {
+      background: var(--green-dark);
+    }
+
+    button.secondary {
+      background: #eef3ee;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    button.secondary:hover {
+      background: #e4ece5;
+    }
+
+    button.danger {
+      background: var(--red);
+    }
+
+    button.danger:hover {
+      background: #933939;
+    }
+
+    .message {
+      min-height: 24px;
+      color: var(--green-dark);
+      font-size: 14px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 24px;
+      margin-top: 3px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .records-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .records-head h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filters select,
+    .filters input {
+      width: auto;
+      min-width: 150px;
+      margin: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #f3f6f1;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .tag {
+      display: inline-block;
+      min-width: 48px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: #fff;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .tag.sleep {
+      background: var(--blue);
+    }
+
+    .tag.meal {
+      background: var(--orange);
+    }
+
+    .tag.exercise {
+      background: var(--green);
+    }
+
+    .empty {
+      padding: 28px 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      header,
+      .records-head {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .grid,
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .today {
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100% - 22px, 1100px);
+        padding-top: 18px;
+      }
+
+      .row {
+        grid-template-columns: 1fr;
+      }
+
+      .filters,
+      .filters select,
+      .filters input,
+      .actions button {
+        width: 100%;
+      }
+
+      table,
+      thead,
+      tbody,
+      th,
+      td,
+      tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        padding: 8px;
+      }
+
+      td {
+        border: 0;
+        padding: 7px 4px;
+      }
+
+      td::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>生活时间记录</h1>
+        <p class="sub">记录睡觉、起床、吃饭和运动时间。</p>
+      </div>
+      <div class="today" id="todayText"></div>
+    </header>
+
+    <section class="summary" aria-label="今日统计">
+      <div class="metric">
+        <span>今日睡眠</span>
+        <strong id="sleepTotal">0小时</strong>
+      </div>
+      <div class="metric">
+        <span>今日吃饭</span>
+        <strong id="mealTotal">0次</strong>
+      </div>
+      <div class="metric">
+        <span>今日运动</span>
+        <strong id="exerciseTotal">0分钟</strong>
+      </div>
+    </section>
+
+    <section class="grid">
+      <form class="panel" id="sleepForm">
+        <h2>睡眠</h2>
+        <div class="row">
+          <label>睡觉时间
+            <input id="sleepStart" type="datetime-local" required>
+          </label>
+          <label>起床时间
+            <input id="sleepEnd" type="datetime-local" required>
+          </label>
+        </div>
+        <label>备注
+          <textarea id="sleepNote" placeholder="例如：睡得很好、半夜醒来一次"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">保存睡眠</button>
+        </div>
+      </form>
+
+      <form class="panel" id="mealForm">
+        <h2>吃饭</h2>
+        <label>餐别
+          <select id="mealType">
+            <option value="早餐">早餐</option>
+            <option value="午餐">午餐</option>
+            <option value="晚餐">晚餐</option>
+            <option value="加餐">加餐</option>
+          </select>
+        </label>
+        <label>吃饭时间
+          <input id="mealTime" type="datetime-local" required>
+        </label>
+        <label>内容
+          <textarea id="mealNote" placeholder="例如：米饭、鸡蛋、青菜"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">保存吃饭</button>
+        </div>
+      </form>
+
+      <form class="panel" id="exerciseForm">
+        <h2>运动</h2>
+        <label>运动项目
+          <input id="exerciseName" type="text" placeholder="例如：跑步、散步、力量训练" required>
+        </label>
+        <div class="row">
+          <label>开始时间
+            <input id="exerciseStart" type="datetime-local" required>
+          </label>
+          <label>结束时间
+            <input id="exerciseEnd" type="datetime-local" required>
+          </label>
+        </div>
+        <label>备注
+          <textarea id="exerciseNote" placeholder="例如：慢跑3公里"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">保存运动</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="records-head">
+        <h2>记录列表</h2>
+        <div class="filters">
+          <input id="dateFilter" type="date" aria-label="筛选日期">
+          <select id="typeFilter" aria-label="筛选类型">
+            <option value="all">全部类型</option>
+            <option value="sleep">睡眠</option>
+            <option value="meal">吃饭</option>
+            <option value="exercise">运动</option>
+          </select>
+          <button class="secondary" id="exportBtn" type="button">导出数据</button>
+          <button class="danger" id="clearBtn" type="button">清空记录</button>
+        </div>
+      </div>
+      <div id="records"></div>
+      <p class="message" id="message"></p>
+    </section>
+  </main>
+
+  <script>
+    const storageKey = "life-time-records-v1";
+    const typeNames = {
+      sleep: "睡眠",
+      meal: "吃饭",
+      exercise: "运动"
+    };
+
+    const state = {
+      records: loadRecords()
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(storageKey, JSON.stringify(state.records));
+    }
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function toLocalInputValue(date) {
+      return [
+        date.getFullYear(),
+        pad(date.getMonth() + 1),
+        pad(date.getDate())
+      ].join("-") + "T" + [pad(date.getHours()), pad(date.getMinutes())].join(":");
+    }
+
+    function toDateValue(date) {
+      return [
+        date.getFullYear(),
+        pad(date.getMonth() + 1),
+        pad(date.getDate())
+      ].join("-");
+    }
+
+    function formatDateTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return date.toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function formatDuration(minutes) {
+      if (!minutes || minutes < 0) return "0分钟";
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      if (!hours) return `${rest}分钟`;
+      if (!rest) return `${hours}小时`;
+      return `${hours}小时${rest}分钟`;
+    }
+
+    function minutesBetween(start, end) {
+      return Math.max(0, Math.round((new Date(end) - new Date(start)) / 60000));
+    }
+
+    function showMessage(text) {
+      $("message").textContent = text;
+      window.clearTimeout(showMessage.timer);
+      showMessage.timer = window.setTimeout(() => {
+        $("message").textContent = "";
+      }, 2500);
+    }
+
+    function addRecord(record) {
+      state.records.unshift({
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        ...record
+      });
+      saveRecords();
+      render();
+      showMessage("已保存。");
+    }
+
+    function deleteRecord(id) {
+      state.records = state.records.filter((record) => record.id !== id);
+      saveRecords();
+      render();
+      showMessage("已删除。");
+    }
+
+    function validateRange(start, end) {
+      if (new Date(end) <= new Date(start)) {
+        alert("结束时间需要晚于开始时间。");
+        return false;
+      }
+      return true;
+    }
+
+    function bindForms() {
+      $("sleepForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const start = $("sleepStart").value;
+        const end = $("sleepEnd").value;
+        if (!validateRange(start, end)) return;
+        addRecord({
+          type: "sleep",
+          start,
+          end,
+          note: $("sleepNote").value.trim()
+        });
+        event.target.reset();
+        setDefaultTimes();
+      });
+
+      $("mealForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        addRecord({
+          type: "meal",
+          mealType: $("mealType").value,
+          time: $("mealTime").value,
+          note: $("mealNote").value.trim()
+        });
+        event.target.reset();
+        setDefaultTimes();
+      });
+
+      $("exerciseForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const start = $("exerciseStart").value;
+        const end = $("exerciseEnd").value;
+        if (!validateRange(start, end)) return;
+        addRecord({
+          type: "exercise",
+          name: $("exerciseName").value.trim(),
+          start,
+          end,
+          note: $("exerciseNote").value.trim()
+        });
+        event.target.reset();
+        setDefaultTimes();
+      });
+
+      $("typeFilter").addEventListener("change", renderRecords);
+      $("dateFilter").addEventListener("change", renderRecords);
+
+      $("clearBtn").addEventListener("click", () => {
+        if (!state.records.length) return;
+        if (confirm("确定清空所有记录吗？这个操作不能撤销。")) {
+          state.records = [];
+          saveRecords();
+          render();
+          showMessage("记录已清空。");
+        }
+      });
+
+      $("exportBtn").addEventListener("click", exportRecords);
+    }
+
+    function setDefaultTimes() {
+      const now = new Date();
+      const oneHourAgo = new Date(now.getTime() - 60 * 60000);
+      const thirtyMinutesAgo = new Date(now.getTime() - 30 * 60000);
+      const wakeTime = new Date(now);
+      wakeTime.setHours(7, 30, 0, 0);
+      const sleepTime = new Date(now);
+      sleepTime.setDate(sleepTime.getDate() - 1);
+      sleepTime.setHours(23, 0, 0, 0);
+
+      $("sleepStart").value = toLocalInputValue(sleepTime);
+      $("sleepEnd").value = toLocalInputValue(wakeTime);
+      $("mealTime").value = toLocalInputValue(now);
+      $("exerciseStart").value = toLocalInputValue(thirtyMinutesAgo);
+      $("exerciseEnd").value = toLocalInputValue(now);
+
+      if (!$("dateFilter").value) {
+        $("dateFilter").value = toDateValue(now);
+      }
+    }
+
+    function render() {
+      $("todayText").textContent = new Date().toLocaleDateString("zh-CN", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+      });
+      renderSummary();
+      renderRecords();
+    }
+
+    function recordDate(record) {
+      return toDateValue(new Date(record.time || record.start));
+    }
+
+    function renderSummary() {
+      const today = toDateValue(new Date());
+      const todayRecords = state.records.filter((record) => recordDate(record) === today);
+      const sleepMinutes = todayRecords
+        .filter((record) => record.type === "sleep")
+        .reduce((total, record) => total + minutesBetween(record.start, record.end), 0);
+      const mealCount = todayRecords.filter((record) => record.type === "meal").length;
+      const exerciseMinutes = todayRecords
+        .filter((record) => record.type === "exercise")
+        .reduce((total, record) => total + minutesBetween(record.start, record.end), 0);
+
+      $("sleepTotal").textContent = formatDuration(sleepMinutes);
+      $("mealTotal").textContent = `${mealCount}次`;
+      $("exerciseTotal").textContent = formatDuration(exerciseMinutes);
+    }
+
+    function renderRecords() {
+      const typeFilter = $("typeFilter").value;
+      const dateFilter = $("dateFilter").value;
+      const records = state.records.filter((record) => {
+        const typeMatches = typeFilter === "all" || record.type === typeFilter;
+        const dateMatches = !dateFilter || recordDate(record) === dateFilter;
+        return typeMatches && dateMatches;
+      });
+
+      if (!records.length) {
+        $("records").innerHTML = '<div class="empty">暂无记录</div>';
+        return;
+      }
+
+      $("records").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th>时间</th>
+              <th>详情</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${records.map(recordToRow).join("")}
+          </tbody>
+        </table>
+      `;
+
+      document.querySelectorAll("[data-delete]").forEach((button) => {
+        button.addEventListener("click", () => deleteRecord(button.dataset.delete));
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function recordToRow(record) {
+      const tag = `<span class="tag ${record.type}">${typeNames[record.type]}</span>`;
+      let timeText = "";
+      let detailText = "";
+
+      if (record.type === "sleep") {
+        timeText = `${formatDateTime(record.start)}<br>到 ${formatDateTime(record.end)}`;
+        detailText = `睡眠时长：${formatDuration(minutesBetween(record.start, record.end))}`;
+      }
+
+      if (record.type === "meal") {
+        timeText = formatDateTime(record.time);
+        detailText = record.mealType;
+      }
+
+      if (record.type === "exercise") {
+        timeText = `${formatDateTime(record.start)}<br>到 ${formatDateTime(record.end)}`;
+        detailText = `${escapeHtml(record.name)}，${formatDuration(minutesBetween(record.start, record.end))}`;
+      }
+
+      return `
+        <tr>
+          <td data-label="类型">${tag}</td>
+          <td data-label="时间">${timeText}</td>
+          <td data-label="详情">${detailText}</td>
+          <td data-label="备注">${escapeHtml(record.note) || "无"}</td>
+          <td data-label="操作"><button class="secondary" type="button" data-delete="${record.id}">删除</button></td>
+        </tr>
+      `;
+    }
+
+    function exportRecords() {
+      const data = JSON.stringify(state.records, null, 2);
+      const blob = new Blob([data], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `生活时间记录-${toDateValue(new Date())}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showMessage("已导出 JSON 文件。");
+    }
+
+    bindForms();
+    setDefaultTimes();
+    render();
+  </script>
+</body>
+</html>
